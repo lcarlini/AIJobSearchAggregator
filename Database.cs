@@ -93,6 +93,7 @@ public sealed class Database
             CREATE INDEX IF NOT EXISTS ix_jobs_posted ON jobs(posted_at);
             """;
         command.ExecuteNonQuery();
+        EnsureColumn(connection, "search_profiles", "filters_json", "TEXT NOT NULL DEFAULT '{}'");
         using var interrupted = connection.CreateCommand();
         interrupted.CommandText = """
             UPDATE search_runs
@@ -107,6 +108,23 @@ public sealed class Database
         widen.CommandText = "UPDATE search_profiles SET pages = 100 WHERE pages = 40;";
         widen.ExecuteNonQuery();
         Seed(connection);
+    }
+
+    private static void EnsureColumn(SqliteConnection connection, string table, string column, string definition)
+    {
+        using var info = connection.CreateCommand();
+        info.CommandText = $"PRAGMA table_info({table});";
+        using var reader = info.ExecuteReader();
+        while (reader.Read())
+        {
+            if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
+                return;
+        }
+
+        reader.Close();
+        using var alter = connection.CreateCommand();
+        alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {definition};";
+        alter.ExecuteNonQuery();
     }
 
     private static void Seed(SqliteConnection connection)

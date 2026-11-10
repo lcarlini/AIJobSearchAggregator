@@ -25,7 +25,7 @@ public sealed class SearchRunner
     {
         if (!await _run.WaitAsync(0, cancellationToken))
         {
-            _log.Info("Já existe uma busca em andamento.");
+            _log.Info("A search is already running.");
             return;
         }
 
@@ -38,12 +38,12 @@ public sealed class SearchRunner
             var profiles = _repository.Profiles().Where(profile => profile.Enabled).ToArray();
             if (profiles.Length == 0)
             {
-                _log.Warn("Nenhuma busca ativa. Crie uma na lateral da tela.");
+                _log.Warn("No active search. Create one in the side panel.");
                 _repository.FinishRun(runId, "ok", "Nenhuma busca ativa.", 0, 0);
                 return;
             }
 
-            _log.Info("Busca começou. As vagas aparecem na tela conforme entram.");
+            _log.Info("Search started. Roles show up as they come in.");
             var pageBudget = Math.Clamp(_options.MaxPagesPerRun, 1, 800);
             var pagesUsed = 0;
             var stop = false;
@@ -66,7 +66,7 @@ public sealed class SearchRunner
                         {
                             if (pagesUsed >= pageBudget)
                             {
-                                _log.Warn("Parei para não sobrecarregar o LinkedIn. O que já entrou está salvo.");
+                                _log.Warn("Stopped so LinkedIn is not overloaded. What already came in is saved.");
                                 stop = true;
                                 break;
                             }
@@ -76,7 +76,7 @@ public sealed class SearchRunner
                             IReadOnlyList<JobDraft> jobs;
                             try
                             {
-                                jobs = await source.SearchAsync(new SearchRequest(term, region, profile.Recency, pages), cancellationToken);
+                                jobs = await source.SearchAsync(new SearchRequest(term, region, profile.Recency, pages, profile.Filters), cancellationToken);
                             }
                             catch (OperationCanceledException)
                             {
@@ -95,7 +95,7 @@ public sealed class SearchRunner
                                 if (!result.IsNew)
                                     continue;
                                 created++;
-                                _log.Info($"Nova: {job.Title} — {job.Company} ({job.Location ?? "local não informado"})");
+                                _log.Info($"New: {job.Title} — {job.Company} ({job.Location ?? "location not listed"})");
                             }
                         }
 
@@ -114,7 +114,7 @@ public sealed class SearchRunner
             var limit = Math.Clamp(_options.MaxDetailsPerRun, 1, 20);
             var details = _repository.NeedingDetail(limit);
             if (details.Count > 0)
-                _log.Info($"Lendo a descrição de {details.Count} vaga(s). O resto abre quando você clicar.");
+                _log.Info($"Reading the description of {details.Count} role(s). The rest open when you click.");
 
             var sourceByKey = _sources.ToDictionary(source => source.Key);
             foreach (var job in details)
@@ -136,24 +136,24 @@ public sealed class SearchRunner
                 }
                 catch (Exception ex)
                 {
-                    _log.Warn($"Não li {job.Title}: {ex.Message}");
+                    _log.Warn($"Did not read {job.Title}: {ex.Message}");
                 }
             }
 
             var message = created == 0
-                ? $"Nenhuma vaga nova. {found} anúncios já estavam salvos."
-                : $"{created} nova(s), {Math.Max(found - created, 0)} já conhecida(s).";
-            _log.Info("Busca pronta. " + message);
+                ? $"No new roles. {found} postings were already saved."
+                : $"{created} new, {Math.Max(found - created, 0)} already known.";
+            _log.Info("Search finished. " + message);
             _repository.FinishRun(runId, "ok", message, found, created);
         }
         catch (OperationCanceledException)
         {
-            _log.Warn("Busca interrompida.");
-            _repository.FinishRun(runId, "canceled", "Interrompida.", found, created);
+            _log.Warn("Search interrupted.");
+            _repository.FinishRun(runId, "canceled", "Interrupted.", found, created);
         }
         catch (Exception ex)
         {
-            _log.Error("A busca parou: " + ex.Message);
+            _log.Error("The search stopped: " + ex.Message);
             _repository.FinishRun(runId, "error", ex.Message, found, created);
         }
         finally

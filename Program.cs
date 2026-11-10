@@ -24,7 +24,7 @@ builder.Services.AddHttpClient("linkedin", client =>
     client.Timeout = TimeSpan.FromSeconds(40);
     client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
     client.DefaultRequestHeaders.Accept.ParseAdd("text/html,application/xhtml+xml");
-    client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("pt-BR,pt;q=0.9,en;q=0.8");
+    client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-US,en;q=0.9");
 }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
 {
     AutomaticDecompression = DecompressionMethods.All
@@ -40,7 +40,7 @@ app.UseExceptionHandler(handler => handler.Run(async context =>
 {
     context.Response.StatusCode = StatusCodes.Status500InternalServerError;
     context.Response.ContentType = "application/json";
-    await context.Response.WriteAsJsonAsync(new { error = "Falha interna. Veja o console." });
+    await context.Response.WriteAsJsonAsync(new { error = "Internal error. See the console." });
 }));
 
 app.UseDefaultFiles();
@@ -194,7 +194,7 @@ app.Lifetime.ApplicationStarted.Register(() =>
 Console.WriteLine();
 Console.WriteLine("  Vagas");
 Console.WriteLine("  http://localhost:5088");
-Console.WriteLine("  A busca no LinkedIn começa junto com esta janela.");
+Console.WriteLine("  The LinkedIn search starts with this window.");
 Console.WriteLine();
 
 app.Run();

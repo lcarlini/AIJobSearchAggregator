@@ -340,7 +340,7 @@ public sealed class JobRepository
     {
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT id, name, keywords, enabled, recency, pages, regions_json FROM search_profiles ORDER BY id;";
+        command.CommandText = "SELECT id, name, keywords, enabled, recency, pages, regions_json, filters_json FROM search_profiles ORDER BY id;";
         var profiles = new List<ProfileDto>();
         using var reader = command.ExecuteReader();
         while (reader.Read())
@@ -356,8 +356,8 @@ public sealed class JobRepository
             using var connection = _db.Open();
             using var command = connection.CreateCommand();
             command.CommandText = """
-                INSERT INTO search_profiles (name, keywords, enabled, recency, pages, regions_json)
-                VALUES ($name, $keywords, $enabled, $recency, $pages, $regions);
+                INSERT INTO search_profiles (name, keywords, enabled, recency, pages, regions_json, filters_json)
+                VALUES ($name, $keywords, $enabled, $recency, $pages, $regions, $filters);
                 SELECT last_insert_rowid();
                 """;
             BindProfile(command, profile);
@@ -382,7 +382,7 @@ public sealed class JobRepository
             command.CommandText = """
                 UPDATE search_profiles
                 SET name = $name, keywords = $keywords, enabled = $enabled,
-                    recency = $recency, pages = $pages, regions_json = $regions
+                    recency = $recency, pages = $pages, regions_json = $regions, filters_json = $filters
                 WHERE id = $id;
                 """;
             BindProfile(command, profile);
@@ -474,20 +474,20 @@ public sealed class JobRepository
         var name = (input.Name ?? "").Trim();
         var keywords = (input.Keywords ?? "").Trim();
         if (name.Length == 0 || keywords.Length == 0)
-            throw new ArgumentException("Dê um nome e pelo menos um termo. Separe termos com |.");
+            throw new ArgumentException("Give the search a name and at least one term. Separate terms with |.");
         if (name.Length > 80)
-            throw new ArgumentException("O nome da busca ficou longo demais.");
+            throw new ArgumentException("The search name is too long.");
 
-        var recency = input.Recency is "day" or "week" or "month" ? input.Recency : "week";
+        var recency = input.Recency is "day" or "week" or "month" or "any" ? input.Recency : "week";
         var pages = Math.Clamp(input.Pages <= 0 ? 100 : input.Pages, 1, 100);
         var regions = (input.Regions ?? [])
             .Where(key => RegionCatalog.Find(key) != null)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
         if (regions.Length == 0)
-            throw new ArgumentException("Escolha ao menos uma região.");
+            throw new ArgumentException("Choose at least one region.");
 
-        return new ProfileDto(0, name, keywords, input.Enabled, recency, pages, regions);
+        return new ProfileDto(0, name, keywords, input.Enabled, recency, pages, regions, SearchFilters.Normalize(input.Filters));
     }
 
     private static void BindProfile(SqliteCommand command, ProfileDto profile)
@@ -498,11 +498,13 @@ public sealed class JobRepository
         Bind(command, "$recency", profile.Recency);
         Bind(command, "$pages", profile.Pages);
         Bind(command, "$regions", JsonSerializer.Serialize(profile.Regions));
+        Bind(command, "$filters", JsonSerializer.Serialize(profile.Filters));
     }
 
     private static ProfileDto ReadProfile(SqliteDataReader reader)
     {
         var regions = JsonSerializer.Deserialize<string[]>(reader.GetString(6)) ?? [];
+        var filters = reader.IsDBNull(7) ? null : JsonSerializer.Deserialize<SearchFilters>(reader.GetString(7));
         return new ProfileDto(
             reader.GetInt64(0),
             reader.GetString(1),
@@ -510,7 +512,8 @@ public sealed class JobRepository
             reader.GetInt64(3) != 0,
             reader.GetString(4),
             reader.GetInt32(5),
-            regions);
+            regions,
+            SearchFilters.Normalize(filters));
     }
 
     private void BindJob(SqliteCommand command, JobDraft draft, string regions, string now)

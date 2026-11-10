@@ -46,7 +46,7 @@ public sealed class LinkedInGuestSource : IJobSource
 
             for (var page = skip + 1; page <= pages; page++)
             {
-                var fetched = await GetWithRetryAsync(BuildUrl(request, place, distance, start), cancellationToken);
+                var fetched = await GetWithRetryAsync(BuildUrl(request, place, distance, start), request.Filters.Language, cancellationToken);
                 if (fetched.Status == 429 || fetched.Body == null)
                 {
                     _log.Warn($"{request.Region.Name} · {request.Keywords}: a página {page} não chegou. O que já entrou desta consulta está salvo.");
@@ -116,7 +116,7 @@ public sealed class LinkedInGuestSource : IJobSource
     public async Task<bool> TryFillDetailAsync(JobDraft job, CancellationToken cancellationToken)
     {
         var guestUrl = $"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{job.ExternalId}";
-        var fetched = await GetWithRetryAsync(guestUrl, cancellationToken);
+        var fetched = await GetWithRetryAsync(guestUrl, "en", cancellationToken);
         if (fetched.Status == 404)
         {
             job.Unavailable = true;
@@ -138,7 +138,7 @@ public sealed class LinkedInGuestSource : IJobSource
         LinkedInHtml.FillDetail(job, fetched.Body);
         if (!job.DetailComplete)
         {
-            var view = await GetWithRetryAsync($"https://www.linkedin.com/jobs/view/{job.ExternalId}", cancellationToken);
+            var view = await GetWithRetryAsync($"https://www.linkedin.com/jobs/view/{job.ExternalId}", "en", cancellationToken);
             if (view.Status == 200 && view.Body != null && !LinkedInHtml.LooksBlocked(view.Body))
                 LinkedInHtml.FillDetail(job, view.Body);
         }
@@ -151,12 +151,12 @@ public sealed class LinkedInGuestSource : IJobSource
         return true;
     }
 
-    private async Task<Fetch> GetWithRetryAsync(string url, CancellationToken cancellationToken)
+    private async Task<Fetch> GetWithRetryAsync(string url, string language, CancellationToken cancellationToken)
     {
         var fetched = new Fetch(null, 0);
         for (var attempt = 1; attempt <= 5; attempt++)
         {
-            fetched = await GetAsync(url, cancellationToken);
+            fetched = await GetAsync(url, language, cancellationToken);
             if (fetched.Status != 429)
                 return fetched;
         }
@@ -164,7 +164,7 @@ public sealed class LinkedInGuestSource : IJobSource
         return fetched;
     }
 
-    private async Task<Fetch> GetAsync(string url, CancellationToken cancellationToken)
+    private async Task<Fetch> GetAsync(string url, string language, CancellationToken cancellationToken)
     {
         while (true)
         {
@@ -181,13 +181,14 @@ public sealed class LinkedInGuestSource : IJobSource
 
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
                 request.Headers.Referrer = new Uri("https://www.linkedin.com/jobs/search");
+                request.Headers.AcceptLanguage.ParseAdd(language == "pt" ? "pt-BR,pt;q=0.9,en;q=0.4" : "en-US,en;q=0.9");
                 using var response = await _http.SendAsync(request, cancellationToken);
                 var status = (int)response.StatusCode;
                 _next = DateTime.UtcNow.AddMilliseconds(status == 429 ? 18000 : _delay);
 
                 if (status == 429)
                 {
-                    _log.Warn("LinkedIn pediu uma pausa. Esperando para não tomar bloqueio.");
+                    _log.Warn("LinkedIn asked for a pause. Waiting so the search is not blocked.");
                     return new Fetch(null, 429);
                 }
 
@@ -197,7 +198,7 @@ public sealed class LinkedInGuestSource : IJobSource
                 var body = await response.Content.ReadAsStringAsync(cancellationToken);
                 if (status is < 200 or >= 300)
                 {
-                    _log.Warn($"LinkedIn respondeu {status}.");
+                    _log.Warn($"LinkedIn returned {status}.");
                     return new Fetch(null, status);
                 }
 
@@ -234,8 +235,21 @@ public sealed class LinkedInGuestSource : IJobSource
             parts.Add("location=" + Uri.EscapeDataString(location));
         if (distanceMiles is int miles)
             parts.Add("distance=" + miles.ToString(CultureInfo.InvariantCulture));
+        var filters = request.Filters;
         if (request.Region.RemoteOnly)
             parts.Add("f_WT=2");
+        else if (filters.Workplaces.Length > 0)
+            parts.Add("f_WT=" + string.Join(',', filters.Workplaces));
+        if (filters.Experience.Length > 0)
+            parts.Add("f_E=" + string.Join(',', filters.Experience));
+        if (filters.JobTypes.Length > 0)
+            parts.Add("f_JT=" + string.Join(',', filters.JobTypes));
+        if (filters.EasyApply)
+            parts.Add("f_AL=true");
+        if (filters.Salary.Length > 0)
+            parts.Add("f_SB2=" + filters.Salary);
+        if (filters.Sort is "DD" or "R")
+            parts.Add("sortBy=" + filters.Sort);
 
         var recency = request.Recency switch
         {

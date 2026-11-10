@@ -103,7 +103,8 @@ public sealed record ProfileDto(
     bool Enabled,
     string Recency,
     int Pages,
-    string[] Regions);
+    string[] Regions,
+    SearchFilters Filters);
 
 public sealed record ProfileInput(
     string? Name,
@@ -111,7 +112,41 @@ public sealed record ProfileInput(
     bool Enabled,
     string? Recency,
     int Pages,
-    string[]? Regions);
+    string[]? Regions,
+    SearchFilters? Filters);
+
+public sealed class SearchFilters
+{
+    public static readonly HashSet<string> ExperienceLevels = ["1", "2", "3", "4", "5", "6"];
+    public static readonly HashSet<string> JobTypeCodes = ["F", "P", "C", "T", "I", "V"];
+    public static readonly HashSet<string> WorkplaceCodes = ["1", "2", "3"];
+
+    public string[] Experience { get; set; } = [];
+    public string[] JobTypes { get; set; } = [];
+    public string[] Workplaces { get; set; } = [];
+    public bool EasyApply { get; set; }
+    public string Sort { get; set; } = "DD";
+    public string Salary { get; set; } = "";
+    public string Language { get; set; } = "en";
+
+    public static SearchFilters Normalize(SearchFilters? input)
+    {
+        var source = input ?? new SearchFilters();
+        return new SearchFilters
+        {
+            Experience = Keep(source.Experience, ExperienceLevels),
+            JobTypes = Keep(source.JobTypes, JobTypeCodes),
+            Workplaces = Keep(source.Workplaces, WorkplaceCodes),
+            EasyApply = source.EasyApply,
+            Sort = source.Sort == "R" ? "R" : "DD",
+            Salary = source.Salary is "1" or "2" or "3" or "4" or "5" or "6" or "7" or "8" or "9" ? source.Salary : "",
+            Language = source.Language == "pt" ? "pt" : "en"
+        };
+    }
+
+    private static string[] Keep(IEnumerable<string>? values, HashSet<string> allowed) =>
+        (values ?? []).Where(allowed.Contains).Distinct(StringComparer.Ordinal).ToArray();
+}
 
 public sealed record JobPatch(string? Status, string? Note);
 
@@ -139,7 +174,8 @@ public sealed record SearchRequest(
     string Keywords,
     Region Region,
     string Recency,
-    int Pages);
+    int Pages,
+    SearchFilters Filters);
 
 public static class JobStatuses
 {
