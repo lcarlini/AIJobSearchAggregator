@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Jobs</title>
+  <title>Vagas</title>
   <link rel="stylesheet" href="app.css" />
 </head>
 <body>
   <header class="top">
-    <button type="button" id="filtersToggle" class="icon-btn" data-tip="Open filters" aria-label="Open filters">
+    <button type="button" id="filtersToggle" class="icon-btn" data-tip="Abrir filtros" aria-label="Abrir filtros">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
     </button>
     <div class="brand">
@@ -16,27 +16,27 @@
         <svg viewBox="0 0 24 24"><path d="M8 7V6a4 4 0 0 1 8 0v1"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M4 12h16"/></svg>
       </span>
       <div>
-        <span class="mark">Jobs</span>
-        <p>LinkedIn · .NET and C#</p>
+        <span class="mark">Vagas</span>
+        <p>LinkedIn · vagas remotas de .NET para o Brasil</p>
       </div>
     </div>
 
     <label class="search">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <span class="sr">Filter the list</span>
-      <input id="q" type="search" placeholder="Role, company, stack, note" />
+      <span class="sr">Filtrar a lista</span>
+      <input id="q" type="search" placeholder="Cargo, empresa, stack, nota" />
     </label>
 
     <div class="stats" id="stats"></div>
     <div class="top-actions">
       <p id="problem" class="problem"></p>
-      <button type="button" id="export" class="ghost" data-tip="Download the filtered list as CSV">
+      <button type="button" id="export" class="ghost" data-tip="Baixar a lista filtrada em CSV">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><path d="M8 10l4 4 4-4"/><path d="M5 19h14"/></svg>
-        <span>Export</span>
+        <span>Exportar</span>
       </button>
-      <button type="button" id="searchNow" class="primary" data-tip="Search LinkedIn now">
+      <button type="button" id="searchNow" class="primary" data-tip="Buscar no LinkedIn agora">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.2-5.5"/><path d="M20 4v5h-5"/></svg>
-        <span id="searchLabel">Search now</span>
+        <span id="searchLabel">Buscar agora</span>
       </button>
     </div>
   </header>
@@ -46,153 +46,150 @@
       <section>
         <h2>Status</h2>
         <div class="chips" data-filter="status">
-          <button type="button" data-value="all" class="on" data-tip="Roles still on your desk">On desk</button>
-          <button type="button" data-value="new" data-tip="Not opened yet">New</button>
-          <button type="button" data-value="saved" data-tip="Saved for later">Saved</button>
-          <button type="button" data-value="pipeline" data-tip="Applied, interview, or offer">Pipeline</button>
-          <button type="button" data-value="rejected" data-tip="Closed processes">Rejected</button>
-          <button type="button" data-value="hidden" data-tip="Off the desk. They do not come back as new">Hidden</button>
+          <button type="button" data-value="all" class="on" data-tip="Vagas que ainda estão na sua mesa">Na mesa</button>
+          <button type="button" data-value="new" data-tip="Ainda não abertas">Novas</button>
+          <button type="button" data-value="saved" data-tip="Guardadas para depois">Salvas</button>
+          <button type="button" data-value="pipeline" data-tip="Candidatadas, em entrevista ou com proposta">Processos</button>
+          <button type="button" data-value="rejected" data-tip="Processos encerrados">Recusadas</button>
+          <button type="button" data-value="hidden" data-tip="Fora da mesa. Não voltam como novas">Ocultas</button>
         </div>
       </section>
 
       <section>
-        <h2>Region</h2>
-        <div class="chips" data-filter="region">
-          <button type="button" data-value="all" class="on" data-tip="Greater São Paulo, Sorocaba, and remote">All</button>
-          <button type="button" data-value="grande-sp" data-tip="City and metro area">Greater SP</button>
-          <button type="button" data-value="sorocaba" data-tip="Sorocaba and nearby cities">Sorocaba</button>
-          <button type="button" data-value="remoto" data-tip="Remote roles listed for Brazil">Remote</button>
-        </div>
+        <h2>Região</h2>
+        <div class="chips" data-filter="region" id="regionChips"></div>
       </section>
 
       <section>
-        <h2>Workplace</h2>
+        <h2>Modalidade</h2>
         <div class="chips" data-filter="workplace">
-          <button type="button" data-value="all" class="on" data-tip="Any workplace">All</button>
-          <button type="button" data-value="remote" data-tip="Remote work">Remote</button>
-          <button type="button" data-value="hybrid" data-tip="Some days on site">Hybrid</button>
-          <button type="button" data-value="onsite" data-tip="On site">On-site</button>
-          <button type="button" data-value="unknown" data-tip="The posting does not say">Unknown</button>
+          <button type="button" data-value="all" class="on" data-tip="Qualquer modalidade">Todas</button>
+          <button type="button" data-value="remote" data-tip="Trabalho remoto">Remoto</button>
+          <button type="button" data-value="hybrid" data-tip="Alguns dias presenciais">Híbrido</button>
+          <button type="button" data-value="onsite" data-tip="Presencial">Presencial</button>
+          <button type="button" data-value="unknown" data-tip="O anúncio não informa">Não informado</button>
         </div>
       </section>
 
-      <label class="check" data-tip="Hides a role once the description is not .NET or C#">
+      <label class="check" data-tip="Esconde vagas que não são de .NET">
         <input id="onlyRelevant" type="checkbox" checked />
-        <span>.NET / C# only</span>
+        <span>Só vagas de .NET</span>
       </label>
-      <label class="check" data-tip="Only postings that publish a number">
+      <label class="check" data-tip="Só vagas que publicam um valor">
         <input id="onlySalary" type="checkbox" />
-        <span>With salary</span>
+        <span>Com salário</span>
+      </label>
+      <label class="check" data-tip="Só vagas que citam fuso ou horário europeu (CET, CEST, GMT+1, Europe/...)">
+        <input id="onlyEuropeHours" type="checkbox" />
+        <span>Horário europeu</span>
       </label>
 
       <details class="help">
-        <summary>What each region includes</summary>
+        <summary>O que cada região inclui</summary>
         <div id="cityHelp"></div>
       </details>
 
       <section class="profiles">
-        <h2>Saved searches</h2>
+        <h2>Buscas salvas</h2>
         <ul id="profileList"></ul>
         <form id="profileForm">
-          <h3 id="profileHeading">New search</h3>
-          <label>Name <input name="name" required maxlength="80" placeholder=".NET and C#" /></label>
-          <label>Terms <input name="keywords" required placeholder=".NET | C#" /></label>
-          <p class="hint">Separate terms with |. Each one is its own query.</p>
+          <h3 id="profileHeading">Nova busca</h3>
+          <label>Nome <input name="name" required maxlength="80" placeholder="TI · suporte" /></label>
+          <label>Termos <input name="keywords" required placeholder="suporte de TI | analista de suporte" /></label>
+          <p class="hint">Separe os termos com |. Cada um é uma busca própria.</p>
           <fieldset>
-            <legend>Regions</legend>
-            <label><input type="checkbox" name="region" value="grande-sp" checked /> Greater São Paulo</label>
-            <label><input type="checkbox" name="region" value="sorocaba" checked /> Sorocaba area</label>
-            <label><input type="checkbox" name="region" value="remoto" checked /> Remote in Brazil</label>
+            <legend>Regiões</legend>
+            <div id="regionBoxes"></div>
           </fieldset>
-          <label>Date posted
+          <label>Publicada
             <select name="recency">
-              <option value="day">Past 24 hours</option>
-              <option value="week" selected>Past week</option>
-              <option value="month">Past month</option>
-              <option value="any">Any time</option>
+              <option value="day">Últimas 24 horas</option>
+              <option value="week" selected>Última semana</option>
+              <option value="month">Último mês</option>
+              <option value="any">Qualquer data</option>
             </select>
           </label>
           <fieldset>
-            <legend>Experience level</legend>
-            <label><input type="checkbox" name="experience" value="1" /> Internship</label>
-            <label><input type="checkbox" name="experience" value="2" /> Entry level</label>
-            <label><input type="checkbox" name="experience" value="3" /> Associate</label>
-            <label><input type="checkbox" name="experience" value="4" /> Mid-Senior</label>
-            <label><input type="checkbox" name="experience" value="5" /> Director</label>
-            <label><input type="checkbox" name="experience" value="6" /> Executive</label>
+            <legend>Nível de experiência</legend>
+            <label><input type="checkbox" name="experience" value="1" /> Estágio</label>
+            <label><input type="checkbox" name="experience" value="2" /> Júnior</label>
+            <label><input type="checkbox" name="experience" value="3" /> Associado</label>
+            <label><input type="checkbox" name="experience" value="4" /> Pleno/Sênior</label>
+            <label><input type="checkbox" name="experience" value="5" /> Diretor</label>
+            <label><input type="checkbox" name="experience" value="6" /> Executivo</label>
           </fieldset>
           <fieldset>
-            <legend>Job type</legend>
-            <label><input type="checkbox" name="jobType" value="F" /> Full-time</label>
-            <label><input type="checkbox" name="jobType" value="P" /> Part-time</label>
-            <label><input type="checkbox" name="jobType" value="C" /> Contract</label>
-            <label><input type="checkbox" name="jobType" value="T" /> Temporary</label>
-            <label><input type="checkbox" name="jobType" value="I" /> Internship</label>
-            <label><input type="checkbox" name="jobType" value="V" /> Volunteer</label>
+            <legend>Tipo de contrato</legend>
+            <label><input type="checkbox" name="jobType" value="F" /> Efetivo (CLT)</label>
+            <label><input type="checkbox" name="jobType" value="P" /> Meio período</label>
+            <label><input type="checkbox" name="jobType" value="C" /> Contrato</label>
+            <label><input type="checkbox" name="jobType" value="T" /> Temporário</label>
+            <label><input type="checkbox" name="jobType" value="I" /> Estágio</label>
+            <label><input type="checkbox" name="jobType" value="V" /> Voluntário</label>
           </fieldset>
           <fieldset>
-            <legend>Workplace on LinkedIn</legend>
-            <p class="hint">Applies to São Paulo and Sorocaba. The remote search stays remote.</p>
-            <label><input type="checkbox" name="workplaceSearch" value="1" /> On-site</label>
-            <label><input type="checkbox" name="workplaceSearch" value="3" /> Hybrid</label>
-            <label><input type="checkbox" name="workplaceSearch" value="2" /> Remote</label>
+            <legend>Modalidade no LinkedIn</legend>
+            <p class="hint">Vale para São Paulo e região. A busca remota continua remota.</p>
+            <label><input type="checkbox" name="workplaceSearch" value="1" /> Presencial</label>
+            <label><input type="checkbox" name="workplaceSearch" value="3" /> Híbrido</label>
+            <label><input type="checkbox" name="workplaceSearch" value="2" /> Remoto</label>
           </fieldset>
-          <label class="check"><input name="easyApply" type="checkbox" /> Easy Apply only</label>
-          <label>Sort
+          <label class="check"><input name="easyApply" type="checkbox" /> Só candidatura simplificada</label>
+          <label>Ordenar
             <select name="sort">
-              <option value="DD" selected>Most recent</option>
-              <option value="R">Most relevant</option>
+              <option value="DD" selected>Mais recentes</option>
+              <option value="R">Mais relevantes</option>
             </select>
           </label>
-          <label>Base salary
+          <label>Salário mínimo
             <select name="salary">
-              <option value="" selected>Any</option>
-              <option value="1">$40,000+</option>
-              <option value="2">$60,000+</option>
-              <option value="3">$80,000+</option>
-              <option value="4">$100,000+</option>
-              <option value="5">$120,000+</option>
-              <option value="6">$140,000+</option>
-              <option value="7">$160,000+</option>
-              <option value="8">$180,000+</option>
-              <option value="9">$200,000+</option>
+              <option value="" selected>Qualquer</option>
+              <option value="1">A partir de US$40 mil</option>
+              <option value="2">A partir de US$60 mil</option>
+              <option value="3">A partir de US$80 mil</option>
+              <option value="4">A partir de US$100 mil</option>
+              <option value="5">A partir de US$120 mil</option>
+              <option value="6">A partir de US$140 mil</option>
+              <option value="7">A partir de US$160 mil</option>
+              <option value="8">A partir de US$180 mil</option>
+              <option value="9">A partir de US$200 mil</option>
             </select>
           </label>
-          <label>Listing language
+          <label>Idioma do anúncio
             <select name="language">
-              <option value="en" selected>English</option>
-              <option value="pt">Portuguese</option>
+              <option value="pt" selected>Português</option>
+              <option value="en">Inglês</option>
             </select>
           </label>
-          <p class="hint">English is the default. LinkedIn returns the cards in that language. Leave a group empty to accept every value.</p>
-          <label>Pages per term
-            <input name="pages" type="number" min="1" max="100" value="100" />
+          <p class="hint">Português é o padrão, para vagas em português. Deixe um grupo vazio para aceitar tudo.</p>
+          <label>Páginas por termo
+            <input name="pages" type="number" min="1" max="100" value="20" />
           </label>
-          <p class="hint">About 10 postings per page. The search stops when LinkedIn runs out.</p>
-          <label class="check"><input name="enabled" type="checkbox" checked /> Search active</label>
+          <p class="hint">Cerca de 10 vagas por página. A busca para quando o LinkedIn acaba.</p>
+          <label class="check"><input name="enabled" type="checkbox" checked /> Busca ativa</label>
           <div class="form-actions">
-            <button type="submit" class="primary" id="profileSave">Add</button>
-            <button type="button" class="ghost" id="profileCancel" hidden>Cancel</button>
+            <button type="submit" class="primary" id="profileSave">Adicionar</button>
+            <button type="button" class="ghost" id="profileCancel" hidden>Cancelar</button>
           </div>
         </form>
       </section>
     </aside>
-    <button type="button" id="scrim" class="scrim" aria-label="Close filters"></button>
+    <button type="button" id="scrim" class="scrim" aria-label="Fechar filtros"></button>
 
     <main>
-      <nav class="flow" id="flowTabs" aria-label="Application flow">
-        <button type="button" data-flow="discover" class="on" data-tip="Roles still on your desk">Discover</button>
-        <button type="button" data-flow="shortlist" data-tip="Roles you saved to apply later">Shortlist</button>
-        <button type="button" data-flow="apply" data-tip="Open a saved role and walk through the application">Apply</button>
-        <button type="button" data-flow="applied" data-tip="Applications you already sent">Applied</button>
-        <button type="button" data-flow="interview" data-tip="Interviews in progress">Interview</button>
-        <button type="button" data-flow="offer" data-tip="Offers on the table">Offer</button>
-        <button type="button" data-flow="closed" data-tip="Rejected roles">Closed</button>
+      <nav class="flow" id="flowTabs" aria-label="Fluxo de candidatura">
+        <button type="button" data-flow="discover" class="on" data-tip="Vagas que ainda estão na sua mesa">Descobrir</button>
+        <button type="button" data-flow="shortlist" data-tip="Vagas salvas para candidatar depois">Salvas</button>
+        <button type="button" data-flow="apply" data-tip="Abra uma vaga salva e siga o passo a passo da candidatura">Candidatar</button>
+        <button type="button" data-flow="applied" data-tip="Candidaturas já enviadas">Candidatadas</button>
+        <button type="button" data-flow="interview" data-tip="Entrevistas em andamento">Entrevista</button>
+        <button type="button" data-flow="offer" data-tip="Propostas recebidas">Proposta</button>
+        <button type="button" data-flow="closed" data-tip="Vagas recusadas">Encerradas</button>
       </nav>
       <div class="list-head">
         <div>
-          <p class="eyebrow">Open roles</p>
-          <h1 id="listTitle">Discover</h1>
+          <p class="eyebrow">Vagas abertas</p>
+          <h1 id="listTitle">Descobrir</h1>
         </div>
         <p id="listCount"></p>
       </div>
@@ -204,8 +201,8 @@
         <span class="badge-ico" aria-hidden="true">
           <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M8 7V6a4 4 0 0 1 8 0v1"/></svg>
         </span>
-        <h2>Pick a role</h2>
-        <p>Location, pay, stack, and the apply link show up here. Use Apply to walk through the application, then Track to move it along.</p>
+        <h2>Escolha uma vaga</h2>
+        <p>Local, salário, stack e o link para se candidatar aparecem aqui. Use Candidatar para seguir o passo a passo e Acompanhar para mover a vaga pelo processo.</p>
       </div>
     </section>
   </div>
@@ -213,9 +210,9 @@
   <footer class="console" id="console">
     <div class="console-bar">
       <strong>Console</strong>
-      <span id="runLine">Search starts when you open the app.</span>
-      <button type="button" id="consoleToggle" class="ghost" data-tip="Show or hide the search log">
-        <span id="consoleLabel">Hide</span>
+      <span id="runLine">A busca começa quando você abre o app.</span>
+      <button type="button" id="consoleToggle" class="ghost" data-tip="Mostrar ou ocultar o log da busca">
+        <span id="consoleLabel">Ocultar</span>
       </button>
     </div>
     <pre id="log"></pre>

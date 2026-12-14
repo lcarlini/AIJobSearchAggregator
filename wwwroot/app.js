@@ -1,19 +1,19 @@
 const statusLabel = {
-  new: "New",
-  seen: "Seen",
-  saved: "Saved",
-  applied: "Applied",
-  interview: "Interview",
-  offer: "Offer",
-  rejected: "Rejected",
-  hidden: "Hidden"
+  new: "Nova",
+  seen: "Vista",
+  saved: "Salva",
+  applied: "Candidatei-me",
+  interview: "Entrevista",
+  offer: "Proposta",
+  rejected: "Recusada",
+  hidden: "Oculta"
 };
 
 const workplaceLabel = {
-  remote: "Remote",
-  hybrid: "Hybrid",
-  onsite: "On-site",
-  unknown: "Not listed"
+  remote: "Remoto",
+  hybrid: "Híbrido",
+  onsite: "Presencial",
+  unknown: "Não informado"
 };
 
 const flowStatus = {
@@ -27,13 +27,13 @@ const flowStatus = {
 };
 
 const flowTitle = {
-  discover: "Discover",
-  shortlist: "Shortlist",
-  apply: "Apply",
-  applied: "Applied",
-  interview: "Interview",
-  offer: "Offer",
-  closed: "Closed"
+  discover: "Descobrir",
+  shortlist: "Salvas",
+  apply: "Candidatar",
+  applied: "Candidatadas",
+  interview: "Entrevistas",
+  offer: "Propostas",
+  closed: "Encerradas"
 };
 
 const state = {
@@ -56,7 +56,7 @@ let selectToken = 0;
 let pollTimer = 0;
 
 function loadFilters() {
-  const fallback = { q: "", status: "all", region: "all", workplace: "all", onlyRelevant: true, onlySalary: false };
+  const fallback = { q: "", status: "all", region: "all", workplace: "all", onlyRelevant: true, onlySalary: false, onlyEuropeHours: false };
   try {
     return { ...fallback, ...JSON.parse(sessionStorage.getItem("vagas.filters") || "{}") };
   } catch {
@@ -87,12 +87,12 @@ function formatWhen(value) {
   if (!value) return "";
   const date = value.length <= 10 ? new Date(`${value}T12:00:00`) : new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("en", { day: "2-digit", month: "short" });
+  return date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 }
 
 async function readJson(response) {
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "That did not work.");
+  if (!response.ok) throw new Error(data.error || "Não foi possível concluir a ação.");
   return data;
 }
 
@@ -104,6 +104,7 @@ function queryString() {
   if (state.filters.workplace !== "all") params.set("workplace", state.filters.workplace);
   params.set("onlyRelevant", String(state.filters.onlyRelevant));
   params.set("onlySalary", String(state.filters.onlySalary));
+  params.set("onlyEuropeHours", String(state.filters.onlyEuropeHours));
   if (state.filters.status === "hidden") params.set("includeHidden", "true");
   return params.toString();
 }
@@ -121,6 +122,7 @@ async function loadProfiles() {
 
 async function loadMeta() {
   state.meta = await readJson(await fetch("/api/meta"));
+  renderRegionControls();
   const help = document.querySelector("#cityHelp");
   help.replaceChildren();
   for (const region of state.meta.regions) {
@@ -130,20 +132,46 @@ async function loadMeta() {
   }
 }
 
+function renderRegionControls() {
+  const chips = document.querySelector("#regionChips");
+  const boxes = document.querySelector("#regionBoxes");
+  chips.replaceChildren(regionChip("all", "Todas", "Todas as regiões"));
+  boxes.replaceChildren();
+  for (const region of state.meta.regions) {
+    chips.append(regionChip(region.key, region.remoteOnly ? "Remotas" : region.name.replace(/^Região de |^Grande /, ""), region.summary));
+    const label = el("label", "check");
+    const box = el("input");
+    box.type = "checkbox";
+    box.name = "region";
+    box.value = region.key;
+    box.checked = region.key === "remoto";
+    boxes.append(label);
+  }
+  applyFilterChips();
+}
+
+function regionChip(value, label, tip) {
+  const button = el("button", null, label);
+  button.type = "button";
+  button.dataset.value = value;
+  button.dataset.tip = tip;
+  return button;
+}
+
 function renderStats(stats) {
   const box = document.querySelector("#stats");
   box.replaceChildren();
   const items = [
-    [stats?.newCount ?? 0, "unread"],
-    [stats?.arrivedToday ?? 0, "arrived today"],
-    [stats?.saved ?? 0, "saved"],
-    [stats?.pipeline ?? 0, "applications"]
+    [stats?.newCount ?? 0, "não lidas"],
+    [stats?.arrivedToday ?? 0, "chegaram hoje"],
+    [stats?.saved ?? 0, "salvas"],
+    [stats?.pipeline ?? 0, "processos"]
   ];
   const tips = {
-    "unread": "Roles you have not opened",
-    "arrived today": "Added to the desk today",
-    "saved": "Saved for later",
-    "applications": "Applied, interview, or offer"
+    "não lidas": "Vagas que você ainda não abriu",
+    "chegaram hoje": "Adicionadas à lista hoje",
+    "salvas": "Guardadas para depois",
+    "processos": "Candidatadas, em entrevista ou com proposta"
   };
   for (const [value, label] of items) {
     const block = el("div", "stat");
@@ -173,7 +201,7 @@ function renderList() {
   const list = document.querySelector("#list");
   const key = state.jobs.map(job => [job.id, job.status, job.salary, job.summary, (job.stack || []).join(), job.workplace, job.relevant].join("~")).join("|");
   document.querySelector("#listTitle").textContent = flowTitle[state.flow] || "Discover";
-  document.querySelector("#listCount").textContent = state.jobs.length === 1 ? "1 role" : `${state.jobs.length} roles`;
+  document.querySelector("#listCount").textContent = state.jobs.length === 1 ? "1 vaga" : `${state.jobs.length} vagas`;
   if (key === state.jobsKey && list.childElementCount) {
     for (const card of list.querySelectorAll(".card"))
       card.classList.toggle("selected", Number(card.dataset.id) === state.selectedId);
@@ -186,8 +214,8 @@ function renderList() {
   if (!state.jobs.length) {
     const empty = el("div", "empty");
     empty.append(
-      el("h2", null, "Nothing in this filter"),
-      el("p", null, "Save a role from Discover, then open Apply to walk through the application. Hidden roles stay off this list.")
+      el("h2", null, "Nenhuma vaga com este filtro"),
+      el("p", null, "Use Buscar agora para procurar no LinkedIn, ou ajuste os filtros. Vagas ocultas não aparecem nesta lista.")
     );
     list.append(empty);
     return;
@@ -248,8 +276,8 @@ function renderDetail() {
     badge.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M8 7V6a4 4 0 0 1 8 0v1"/></svg>`;
     empty.append(
       badge,
-      el("h2", null, "Pick a role"),
-      el("p", null, "Location, pay, stack, and the apply link show up here. Apply walks you through the application. Track moves it along.")
+      el("h2", null, "Escolha uma vaga"),
+      el("p", null, "Local, salário, stack e o link para se candidatar aparecem aqui. Candidatar guia você pelo processo; Acompanhar move a vaga pelas etapas.")
     );
     pane.append(empty);
     return;
@@ -258,8 +286,8 @@ function renderDetail() {
   const job = state.detail;
   pane.replaceChildren();
   if (window.matchMedia("(max-width: 1100px)").matches) {
-    const close = el("button", "ghost close-detail", "Close");
-    close.dataset.tip = "Back to the list";
+    const close = el("button", "ghost close-detail", "Fechar");
+    close.dataset.tip = "Voltar para a lista";
     close.type = "button";
     close.addEventListener("click", () => {
       state.selectedId = null;
@@ -271,9 +299,9 @@ function renderDetail() {
     pane.append(close);
   }
 
-  pane.append(el("p", "kicker", (job.regions || []).map(regionName).join(" · ") || "Region not set"));
+  pane.append(el("p", "kicker", (job.regions || []).map(regionName).join(" · ") || "Região não definida"));
   pane.append(el("h2", null, job.title));
-  const company = el("p", "company", job.company || "Company not listed");
+  const company = el("p", "company", job.company || "Empresa não informada");
   if (job.companyUrl) {
     const link = el("a", null, job.company);
     link.href = job.companyUrl;
@@ -293,14 +321,14 @@ function renderDetail() {
   }
 
   const facts = el("div", "facts");
-  fact(facts, "Where", job.location || "Not listed");
-  fact(facts, "Workplace", workplaceLabel[job.workplace] || "Not listed");
-  fact(facts, "Salary", job.salary || "Not posted");
-  fact(facts, "Seniority", job.seniority || "Not listed");
-  fact(facts, "Contract", job.employment || "Not listed");
-  fact(facts, "Posted", [job.listedAgo, formatWhen(job.postedAt)].filter(Boolean).join(" · ") || "No date");
-  fact(facts, "Function", job.jobFunction || "Not listed");
-  fact(facts, "Industry", job.industry || "Not listed");
+  fact(facts, "Onde", job.location || "Não informado");
+  fact(facts, "Modalidade", workplaceLabel[job.workplace] || "Não informado");
+  fact(facts, "Salário", job.salary || "Não divulgado");
+  fact(facts, "Senioridade", job.seniority || "Não informado");
+  fact(facts, "Contrato", job.employment || "Não informado");
+  fact(facts, "Publicada", [job.listedAgo, formatWhen(job.postedAt)].filter(Boolean).join(" · ") || "Sem data");
+  fact(facts, "Função", job.jobFunction || "Não informado");
+  fact(facts, "Setor", job.industry || "Não informado");
   pane.append(facts);
 
   if ((job.stack || []).length) {
@@ -310,59 +338,59 @@ function renderDetail() {
   }
 
   const links = el("div", "links");
-  if (job.applyUrl) links.append(linkButton(job.applyUrl.includes("linkedin.com") ? "Apply on LinkedIn" : "Apply on company site", job.applyUrl, true));
-  if (job.sourceUrl && job.sourceUrl !== job.applyUrl) links.append(linkButton("View on LinkedIn", job.sourceUrl, false));
-  const copy = el("button", "ghost", "Copy link");
-  copy.dataset.tip = "Copy the application address";
+  if (job.applyUrl) links.append(linkButton(job.applyUrl.includes("linkedin.com") ? "Candidatar no LinkedIn" : "Candidatar no site da empresa", job.applyUrl, true));
+  if (job.sourceUrl && job.sourceUrl !== job.applyUrl) links.append(linkButton("Ver no LinkedIn", job.sourceUrl, false));
+  const copy = el("button", "ghost", "Copiar link");
+  copy.dataset.tip = "Copiar o endereço para se candidatar";
   copy.type = "button";
   copy.addEventListener("click", async () => {
     await navigator.clipboard.writeText(job.applyUrl || job.sourceUrl || "");
-    copy.textContent = "Link copied";
+    copy.textContent = "Link copiado";
   });
   links.append(copy);
   pane.append(links);
 
   const actions = el("div", "actions");
-  actions.append(statusButton("Save", "saved", "Keep this role for later"));
-  actions.append(statusButton("Applied", "applied", "Mark that you applied"));
-  actions.append(statusButton("Interview", "interview", "Mark an interview"));
-  actions.append(statusButton("Offer", "offer", "Mark an offer"));
-  actions.append(statusButton("Rejected", "rejected", "Close this process"));
+  actions.append(statusButton("Salva", "saved", "Guardar esta vaga para depois"));
+  actions.append(statusButton("Candidatei-me", "applied", "Marcar que você se candidatou"));
+  actions.append(statusButton("Entrevista", "interview", "Marcar uma entrevista"));
+  actions.append(statusButton("Proposta", "offer", "Marcar uma proposta"));
+  actions.append(statusButton("Recusada", "rejected", "Encerrar este processo"));
   actions.append(statusButton(
-    job.status === "hidden" ? "Restore" : "Hide",
+    job.status === "hidden" ? "Restaurar" : "Ocultar",
     job.status === "hidden" ? "seen" : "hidden",
-    job.status === "hidden" ? "Put the role back on the desk" : "Take it off the desk. It will not return as new"
+    job.status === "hidden" ? "Devolver a vaga para a lista" : "Tirar da lista. Ela não volta como nova"
   ));
   pane.append(actions);
 
-  if (job.appliedAt) pane.append(el("p", "muted", `Applied on ${formatWhen(job.appliedAt)}`));
+  if (job.appliedAt) pane.append(el("p", "muted", `Candidatura em ${formatWhen(job.appliedAt)}`));
   if (job.insight) pane.append(el("p", "muted", job.insight));
 
   const noteBox = el("div", "note-box");
-  noteBox.append(el("span", "kicker", "Note"));
+  noteBox.append(el("span", "kicker", "Nota"));
   const area = el("textarea");
   area.id = "note";
-  area.placeholder = "Where I left off, who I talked to, salary asked";
+  area.placeholder = "Onde parei, com quem falei, salário pedido";
   area.value = job.note || "";
   noteBox.append(area);
-  const saveNote = el("button", "ghost", "Save note");
+  const saveNote = el("button", "ghost", "Salvar nota");
   saveNote.type = "button";
   saveNote.addEventListener("click", () => patchJob(job.status));
   noteBox.append(saveNote);
   pane.append(noteBox);
 
-  pane.append(el("h3", null, "Description"));
-  if (state.detailLoading) pane.append(el("p", null, "Reading the posting on LinkedIn…"));
-  else pane.append(el("div", "description", job.description || job.summary || "The public description is not here yet. The apply link above still works."));
-  pane.append(el("p", "muted", "Source: LinkedIn"));
+  pane.append(el("h3", null, "Descrição"));
+  if (state.detailLoading) pane.append(el("p", null, "Lendo o anúncio no LinkedIn…"));
+  else pane.append(el("div", "description", job.description || job.summary || "A descrição pública ainda não chegou. O link para se candidatar acima continua funcionando."));
+  pane.append(el("p", "muted", "Fonte: LinkedIn"));
 }
 
 function detailTabs() {
   const tabs = el("div", "detail-tabs");
   for (const [value, label, tip] of [
-    ["review", "Review", "Facts, stack, and the full posting"],
-    ["apply", "Apply", "Read it, open the form, then confirm"],
-    ["track", "Track", "Move the role along the pipeline"]
+    ["review", "Resumo", "Fatos, stack e a vaga completa"],
+    ["apply", "Candidatar", "Ler, abrir o formulário e confirmar"],
+    ["track", "Acompanhar", "Mover a vaga pelo processo"]
   ]) {
     const button = el("button", state.detailTab === value ? "on" : "", label);
     button.type = "button";
@@ -394,14 +422,14 @@ function saveApplyProgress(id, patch) {
 function renderApplyFlow(pane, job) {
   const progress = applyProgress(job.id);
   const steps = el("ol", "steps");
-  steps.append(applyStep("1", "Review the role", progress.read, "Location, pay, and stack are on Review.", () => {
+  steps.append(applyStep("1", "Revisar a vaga", progress.read, "Local, salário e stack estão no Resumo.", () => {
     saveApplyProgress(job.id, { read: true });
     state.detailTab = "review";
     renderDetail();
-  }, progress.read ? "Reviewed" : "Open review"));
-  const open = el("button", "primary", progress.opened ? "Application opened" : "Open application");
+  }, progress.read ? "Revisada" : "Abrir resumo"));
+  const open = el("button", "primary", progress.opened ? "Candidatura aberta" : "Abrir candidatura");
   open.type = "button";
-  open.dataset.tip = "Opens the posting and marks this step";
+  open.dataset.tip = "Abre a vaga e marca esta etapa";
   open.addEventListener("click", () => {
     saveApplyProgress(job.id, { read: true, opened: true });
     const url = job.applyUrl || job.sourceUrl;
@@ -409,11 +437,11 @@ function renderApplyFlow(pane, job) {
     renderDetail();
   });
   const second = el("li", progress.opened ? "done" : "");
-  second.append(el("strong", null, "2. Open the application"), el("p", null, "This leaves the app and opens LinkedIn or the company site."), open);
+  second.append(el("strong", null, "2. Abrir a candidatura"), el("p", null, "Isso sai do app e abre o LinkedIn ou o site da empresa."), open);
   steps.append(second);
-  const confirm = el("button", "primary", job.status === "applied" || progress.submitted ? "Marked as applied" : "I applied");
+  const confirm = el("button", "primary", job.status === "applied" || progress.submitted ? "Marcada como candidatada" : "Eu me candidatei");
   confirm.type = "button";
-  confirm.dataset.tip = "Saves the date and moves the role to Applied";
+  confirm.dataset.tip = "Salva a data e move a vaga para Candidatadas";
   confirm.addEventListener("click", async () => {
     saveApplyProgress(job.id, { read: true, opened: true, submitted: true });
     await patchJob("applied");
@@ -425,11 +453,11 @@ function renderApplyFlow(pane, job) {
     paintFlow();
   });
   const third = el("li", progress.submitted || job.status === "applied" ? "done" : "");
-  third.append(el("strong", null, "3. Confirm you applied"), el("p", null, "Write a note if you want, then confirm. The role moves to Applied."));
+  third.append(el("strong", null, "3. Confirmar a candidatura"), el("p", null, "Escreva uma nota se quiser e confirme. A vaga vai para Candidatadas."));
   const noteBox = el("div", "note-box");
   const area = el("textarea");
   area.id = "note";
-  area.placeholder = "Who you wrote to, salary asked, follow-up date";
+  area.placeholder = "Para quem escreveu, salário pedido, data de retorno";
   area.value = job.note || "";
   noteBox.append(area);
   third.append(noteBox, confirm);
@@ -449,30 +477,30 @@ function applyStep(number, title, done, text, action, actionLabel) {
 
 function renderTrack(pane, job) {
   const trail = el("div", "trail");
-  for (const [status, label] of [["saved", "Saved"], ["applied", "Applied"], ["interview", "Interview"], ["offer", "Offer"]]) {
+  for (const [status, label] of [["saved", "Salva"], ["applied", "Candidatada"], ["interview", "Entrevista"], ["offer", "Proposta"]]) {
     const button = el("button", job.status === status ? "primary" : "ghost", label);
     button.type = "button";
-    button.dataset.tip = `Move this role to ${label}`;
+    button.dataset.tip = `Mover esta vaga para ${label}`;
     button.addEventListener("click", () => patchJob(status));
     trail.append(button);
   }
-  pane.append(el("p", "kicker", "Pipeline"), trail);
-  if (job.appliedAt) pane.append(el("p", "muted", `Applied on ${formatWhen(job.appliedAt)}`));
+  pane.append(el("p", "kicker", "Etapas"), trail);
+  if (job.appliedAt) pane.append(el("p", "muted", `Candidatura em ${formatWhen(job.appliedAt)}`));
   const noteBox = el("div", "note-box");
-  noteBox.append(el("span", "kicker", "Note"));
+  noteBox.append(el("span", "kicker", "Nota"));
   const area = el("textarea");
   area.id = "note";
-  area.placeholder = "Interview time, interviewer, next step";
+  area.placeholder = "Horário da entrevista, entrevistador, próximo passo";
   area.value = job.note || "";
   noteBox.append(area);
-  const saveNote = el("button", "ghost", "Save note");
+  const saveNote = el("button", "ghost", "Salvar nota");
   saveNote.type = "button";
   saveNote.addEventListener("click", () => patchJob(job.status));
   noteBox.append(saveNote);
   pane.append(noteBox);
   const actions = el("div", "actions");
-  actions.append(statusButton("Rejected", "rejected", "Close this process"));
-  actions.append(statusButton(job.status === "hidden" ? "Restore" : "Hide", job.status === "hidden" ? "seen" : "hidden", "Take it off the desk"));
+  actions.append(statusButton("Recusada", "rejected", "Encerrar este processo"));
+  actions.append(statusButton(job.status === "hidden" ? "Restaurar" : "Ocultar", job.status === "hidden" ? "seen" : "hidden", "Tirar da lista"));
   pane.append(actions);
 }
 
@@ -487,7 +515,7 @@ function linkButton(label, href, primary) {
   link.href = href;
   link.target = "_blank";
   link.rel = "noreferrer";
-  link.dataset.tip = primary ? "Open the page to apply" : "Open the posting on LinkedIn";
+  link.dataset.tip = primary ? "Abrir a página para se candidatar" : "Abrir o anúncio no LinkedIn";
   return link;
 }
 
@@ -517,7 +545,7 @@ async function selectJob(id) {
       if (token !== selectToken) return;
       state.detailLoading = false;
       if (response.ok) state.detail = await response.json();
-      else setProblem("The description did not load. The apply link is still there.");
+      else setProblem("A descrição não carregou. O link para se candidatar continua disponível.");
       renderDetail();
     }
     await loadJobs();
@@ -556,29 +584,29 @@ function renderProfiles() {
     const item = el("li", "profile");
     item.append(el("b", null, profile.name));
     const row = el("div", "row");
-    const toggle = el("button", null, profile.enabled ? "On" : "Paused");
+    const toggle = el("button", null, profile.enabled ? "Ativa" : "Pausada");
     toggle.type = "button";
     toggle.addEventListener("click", () => saveProfile({ ...profile, enabled: !profile.enabled }, profile.id));
-    const edit = el("button", null, "Edit");
+    const edit = el("button", null, "Editar");
     edit.type = "button";
     edit.addEventListener("click", () => startEdit(profile));
-    const remove = el("button", null, "Delete");
+    const remove = el("button", null, "Excluir");
     remove.type = "button";
     remove.addEventListener("click", () => removeProfile(profile));
     row.append(toggle, edit, remove);
     item.append(row);
     const where = (profile.regions || []).map(regionName).join(", ");
-    const language = profile.filters?.language === "pt" ? "Portuguese" : "English";
-    item.append(el("small", null, `${profile.keywords} · ${where} · ${recencyLabel(profile.recency)} · ${language} · ${profile.pages} page(s)`));
+    const language = profile.filters?.language === "en" ? "Inglês" : "Português";
+    item.append(el("small", null, `${profile.keywords} · ${where} · ${recencyLabel(profile.recency)} · ${language} · ${profile.pages} página(s)`));
     list.append(item);
   }
 }
 
 function recencyLabel(value) {
-  if (value === "day") return "24 hours";
-  if (value === "month") return "month";
-  if (value === "any") return "any time";
-  return "week";
+  if (value === "day") return "24 horas";
+  if (value === "month") return "último mês";
+  if (value === "any") return "qualquer data";
+  return "última semana";
 }
 
 function checkedValues(form, name) {
@@ -607,20 +635,20 @@ function startEdit(profile) {
   form.elements.easyApply.checked = Boolean(filters.easyApply);
   form.elements.sort.value = filters.sort || "DD";
   form.elements.salary.value = filters.salary || "";
-  form.elements.language.value = filters.language || "en";
+  form.elements.language.value = filters.language || "pt";
   state.editingId = profile.id;
-  document.querySelector("#profileHeading").textContent = "Edit search";
-  document.querySelector("#profileSave").textContent = "Save";
+  document.querySelector("#profileHeading").textContent = "Editar busca";
+  document.querySelector("#profileSave").textContent = "Salvar";
   document.querySelector("#profileCancel").hidden = false;
 }
 
 function resetForm() {
   document.querySelector("#profileForm").reset();
   document.querySelector("#profileForm").elements.enabled.checked = true;
-  for (const box of document.querySelectorAll("#profileForm input[name=region]")) box.checked = true;
+  for (const box of document.querySelectorAll("#profileForm input[name=region]")) box.checked = box.value === "remoto";
   state.editingId = null;
-  document.querySelector("#profileHeading").textContent = "New search";
-  document.querySelector("#profileSave").textContent = "Add";
+  document.querySelector("#profileHeading").textContent = "Nova busca";
+  document.querySelector("#profileSave").textContent = "Adicionar";
   document.querySelector("#profileCancel").hidden = true;
 }
 
@@ -656,7 +684,7 @@ async function saveProfile(profile, id) {
 }
 
 async function removeProfile(profile) {
-  if (!confirm(`Delete the search "${profile.name}"? Roles already saved stay in the list.`)) return;
+  if (!confirm(`Excluir a busca "${profile.name}"? As vagas já salvas continuam na lista.`)) return;
   const response = await fetch(`/api/profiles/${profile.id}`, { method: "DELETE" });
   if (!response.ok && response.status !== 204) await readJson(response);
   if (state.editingId === profile.id) resetForm();
@@ -667,11 +695,11 @@ async function refreshStatus() {
   const status = await readJson(await fetch("/api/status"));
   state.running = status.running;
   document.querySelector("#searchNow").disabled = status.running;
-  document.querySelector("#searchLabel").textContent = status.running ? "Searching…" : "Search now";
+  document.querySelector("#searchLabel").textContent = status.running ? "Buscando…" : "Buscar agora";
   renderStats(status.stats);
   renderLog(status.log || []);
   const latest = status.runs?.[0];
-  document.querySelector("#runLine").textContent = latest?.message || (status.running ? "Searching LinkedIn…" : "Ready to search.");
+  document.querySelector("#runLine").textContent = latest?.message || (status.running ? "Buscando no LinkedIn…" : "Pronto para buscar.");
   return status;
 }
 
@@ -699,6 +727,7 @@ function applyFilterChips() {
   document.querySelector("#q").value = state.filters.q;
   document.querySelector("#onlyRelevant").checked = state.filters.onlyRelevant;
   document.querySelector("#onlySalary").checked = state.filters.onlySalary;
+  document.querySelector("#onlyEuropeHours").checked = state.filters.onlyEuropeHours;
 }
 
 function exportCsv() {
@@ -745,7 +774,7 @@ document.querySelector("#q").addEventListener("input", event => {
   }, 250);
 });
 
-for (const id of ["onlyRelevant", "onlySalary"]) {
+for (const id of ["onlyRelevant", "onlySalary", "onlyEuropeHours"]) {
   document.querySelector("#" + id).addEventListener("change", async event => {
     state.filters[id] = event.target.checked;
     saveFilters();
@@ -764,7 +793,7 @@ document.querySelector("#searchNow").addEventListener("click", async () => {
 document.querySelector("#export").addEventListener("click", exportCsv);
 document.querySelector("#consoleToggle").addEventListener("click", () => {
   document.body.classList.toggle("console-collapsed");
-  document.querySelector("#consoleLabel").textContent = document.body.classList.contains("console-collapsed") ? "Show" : "Hide";
+  document.querySelector("#consoleLabel").textContent = document.body.classList.contains("console-collapsed") ? "Mostrar" : "Ocultar";
 });
 
 document.querySelector("#filtersToggle").addEventListener("click", () => {

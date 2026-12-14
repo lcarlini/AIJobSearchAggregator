@@ -142,7 +142,7 @@ public sealed class Database
             """;
         insert.Parameters.AddWithValue("$name", ".NET e C#");
         insert.Parameters.AddWithValue("$keywords", ".NET | C#");
-        insert.Parameters.AddWithValue("$regions", """["grande-sp","sorocaba","remoto"]""");
+        insert.Parameters.AddWithValue("$regions", """["remoto"]""");
         insert.ExecuteNonQuery();
     }
 }

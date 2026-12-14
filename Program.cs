@@ -89,7 +89,7 @@ api.MapGet("/status", (SearchRunner runner, ActivityLog log, JobRepository repos
     stats = repository.Stats()
 }));
 
-api.MapGet("/jobs", (JobRepository repository, string? q, string? status, string? region, string? workplace, bool? includeHidden, bool? onlyRelevant, bool? onlySalary) =>
+api.MapGet("/jobs", (JobRepository repository, string? q, string? status, string? region, string? workplace, bool? includeHidden, bool? onlyRelevant, bool? onlySalary, bool? onlyEuropeHours) =>
     Results.Ok(repository.List(new JobQuery(
         q,
         status,
@@ -97,7 +97,8 @@ api.MapGet("/jobs", (JobRepository repository, string? q, string? status, string
         workplace,
         includeHidden ?? false,
         onlyRelevant ?? true,
-        onlySalary ?? false))));
+        onlySalary ?? false,
+        onlyEuropeHours ?? false))));
 
 api.MapGet("/jobs/{id:long}", (long id, bool? markSeen, JobRepository repository) =>
 {

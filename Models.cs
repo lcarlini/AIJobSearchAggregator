@@ -166,7 +166,8 @@ public sealed record JobQuery(
     string? Workplace,
     bool IncludeHidden,
     bool OnlyRelevant,
-    bool OnlySalary);
+    bool OnlySalary,
+    bool OnlyEuropeHours = false);
 
 public sealed record UpsertResult(long Id, bool IsNew);
 

@@ -24,11 +24,12 @@ public sealed class LinkedInGuestSource : IJobSource
     public string Key => "linkedin";
     public string DisplayName => "LinkedIn";
 
-    public async Task<IReadOnlyList<JobDraft>> SearchAsync(SearchRequest request, CancellationToken cancellationToken)
+    public async Task<SearchResult> SearchAsync(SearchRequest request, CancellationToken cancellationToken)
     {
         var accepted = new List<JobDraft>();
         var seen = new HashSet<string>();
         var skipped = 0;
+        var pagesFetched = 0;
         var skippedSamples = new List<string>();
         var places = request.Region.SearchLocations.Length > 0
             ? request.Region.SearchLocations
@@ -47,6 +48,7 @@ public sealed class LinkedInGuestSource : IJobSource
             for (var page = skip + 1; page <= pages; page++)
             {
                 var fetched = await GetWithRetryAsync(BuildUrl(request, place, distance, start), request.Filters.Language, cancellationToken);
+                pagesFetched++;
                 if (fetched.Status == 429 || fetched.Body == null)
                 {
                     _log.Warn($"{request.Region.Name} · {request.Keywords}: a página {page} não chegou. O que já entrou desta consulta está salvo.");
@@ -110,7 +112,7 @@ public sealed class LinkedInGuestSource : IJobSource
             _log.Info($"{request.Region.Name}: {skipped} {noun} de fora da região foram ignorados{sample}.");
         }
 
-        return accepted;
+        return new SearchResult(accepted, pagesFetched);
     }
 
     public async Task<bool> TryFillDetailAsync(JobDraft job, CancellationToken cancellationToken)

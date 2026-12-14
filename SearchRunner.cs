@@ -72,11 +72,13 @@ public sealed class SearchRunner
                             }
 
                             var pages = Math.Min(profile.Pages, pageBudget - pagesUsed);
-                            pagesUsed += pages;
                             IReadOnlyList<JobDraft> jobs;
+                            int pagesFetched;
                             try
                             {
-                                jobs = await source.SearchAsync(new SearchRequest(term, region, profile.Recency, pages, profile.Filters), cancellationToken);
+                                var result = await source.SearchAsync(new SearchRequest(term, region, profile.Recency, pages, profile.Filters), cancellationToken);
+                                jobs = result.Jobs;
+                                pagesFetched = result.PagesFetched;
                             }
                             catch (OperationCanceledException)
                             {
@@ -87,6 +89,7 @@ public sealed class SearchRunner
                                 _log.Error($"{source.DisplayName} · {region.Name} · {term}: {ex.Message}");
                                 continue;
                             }
+                            pagesUsed += pagesFetched;
 
                             foreach (var job in jobs)
                             {

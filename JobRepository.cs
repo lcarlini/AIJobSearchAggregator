@@ -15,6 +15,12 @@ public sealed class JobRepository
         first_seen_at, last_seen_at, detail_fetched_at, relevant
         """;
 
+    private static readonly string[] EuropeHourMarkers =
+    [
+        "CET", "CEST", "European time", "European hours", "Europe/", "Central European",
+        "GMT+1", "GMT+2", "UTC+1", "UTC+2", "horário europeu", "horario europeu", "fuso europeu"
+    ];
+
     private readonly Database _db;
     private readonly object _gate = new();
 
@@ -55,10 +61,19 @@ public sealed class JobRepository
         }
 
         if (query.OnlyRelevant)
-            sql.Append(" AND (relevant IS NULL OR relevant = 1)");
+            sql.Append(" AND relevant = 1");
 
         if (query.OnlySalary)
             sql.Append(" AND salary IS NOT NULL AND length(salary) > 0");
+
+        if (query.OnlyEuropeHours)
+        {
+            // Heurística sobre o texto: o anúncio cita fuso ou horário europeu.
+            var clauses = EuropeHourMarkers.Select((marker, i) => $"ifnull(description,'') LIKE $eu{i}");
+            sql.Append(" AND (").Append(string.Join(" OR ", clauses)).Append(')');
+            for (var i = 0; i < EuropeHourMarkers.Length; i++)
+                Bind(command, $"$eu{i}", $"%{EuropeHourMarkers[i]}%");
+        }
 
         if (!string.IsNullOrWhiteSpace(query.Text))
         {
